@@ -1,10 +1,10 @@
 # 开发说明
 
-场景由 JavaScript 生成。Three.js 负责渲染，esbuild 将脚本、机位缩略图和 Three.js 打包进 `index.html`。页面不需要后端，也不从网络加载模型。
+用支持 WebGL 2 的浏览器打开 `index.html` 即可离线漫游。
 
-## 本地运行
+## 构建
 
-使用 Node.js 22 或更新版本，在仓库根目录运行以下命令。
+使用 Node.js 22 或更新版本。
 
 ```sh
 npm ci
@@ -12,7 +12,9 @@ npm test
 npm run build
 ```
 
-## 从哪里改
+esbuild 将 Three.js、场景和缩略图打包进 `index.html`。
+
+## 源码
 
 | 内容 | 文件 |
 | --- | --- |
