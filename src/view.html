@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eaf4f3">
+<title>青分3D校园</title>
+<meta name="author" content="astra 和 neon">
+<meta name="description" content="在浏览器里逛复旦附中青浦分校，看看同一处风景的四季。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+ --ink:#1c3841;--muted:#506871;--active:#205452;--paper:#fffefa;
+ --glass:rgba(255,255,252,.84);--shadow:0 3px 16px #16324016,0 1px 3px #09283714,inset 0 0 0 1px #ffffff96;
+ --edge:clamp(16px,2.15vw,36px);--top:max(var(--edge),env(safe-area-inset-top));--base:max(clamp(18px,3.8vh,42px),env(safe-area-inset-bottom));
+ --ease:cubic-bezier(.2,.7,.2,1);--tint:#ffe1e7;--accent:#a13a59;
+}
+[data-season="1"]{--tint:#daf0db;--accent:#286a4b}
+[data-season="2"]{--tint:#ffe8c5;--accent:#a04b1c}
+[data-season="3"]{--tint:#dcebff;--accent:#306393}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#d2e9ec;color:var(--ink);font:1rem/1.4 "PingFang SC","Hiragino Sans GB","Microsoft Yahei",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
+canvas:active{cursor:grabbing}
+#veil{position:fixed;inset:0;pointer-events:none;opacity:0}
+button{font:inherit;font-size:.9375rem;font-weight:500;color:inherit;background:none;border:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:0;border-radius:99px;transition:background .18s,color .18s,transform .18s;white-space:nowrap}
+button:active{transform:scale(.95)}
+button:focus-visible{outline:3px solid #ef8a53;outline-offset:2px}
+button svg,#pin svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
+[hidden]{display:none!important}
+.float,.sheet,dialog{background:var(--glass);box-shadow:var(--shadow);backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%)}
+.float{display:flex;align-items:center;border-radius:40px}
+.ui,#restore,#endTour,#msg{position:fixed;transition:opacity .32s;z-index:2}
+#weather,#lightPanel{left:max(var(--edge),env(safe-area-inset-left))}
+#tools,#morePanel,#restore{right:max(var(--edge),env(safe-area-inset-right))}
+#weather,#tools,#restore,#endTour{top:var(--top)}
+#weather{height:46px;padding:0 15px 0 7px;gap:10px;letter-spacing:.04em}
+#weather .emblem{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:var(--tint)}
+.emblem svg{width:21px;height:21px;stroke-width:1.45}
+#weather i{width:3px;height:3px;border-radius:3px;background:currentColor;opacity:.5;margin:0 -2px}
+#weather>svg,#location .caret{width:14px;height:14px;stroke-width:2;opacity:.8;transition:transform .32s}
+[aria-expanded=true] .caret,#weather[aria-expanded=true]>svg{transform:rotate(180deg)}
+#tools{height:46px;padding:2px 4px;gap:2px}
+#tools button,#restore,.round{width:42px;height:42px}
+#tools button svg{width:21px;height:21px}
+.line{height:17px;background:currentColor;width:1px;opacity:.16}
+#locator{pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;border:3px solid #fff;border-radius:50%;background:#1a7378;box-shadow:0 0 0 6px #26858944,0 2px 6px #15242b70}
+#dock{bottom:var(--base);left:50%;transform:translateX(-50%);padding:5px;gap:6px;white-space:nowrap}
+#location{height:44px;min-width:142px;padding:0 13px;gap:9px;letter-spacing:.04em}
+#location svg:first-child{color:var(--active)}
+#location .caret{margin-left:3px}
+#modes{position:relative;display:flex;isolation:isolate}
+#modes:before{content:"";position:absolute;inset:0 50% 0 0;border-radius:30px;background:var(--active);box-shadow:0 2px 5px #142c3433,inset 0 1px #ffffff21;transition:transform .36s var(--ease);z-index:-1}
+[data-air=no] #modes:before{transform:translateX(100%)}
+#modes button{height:44px;width:92px;letter-spacing:.04em}
+#modes [aria-pressed=true],#spin[aria-pressed=true]{color:white}
+#spin[aria-pressed=true]{background:var(--active)}
+#fly svg{width:23px;height:23px}
+.sheet{position:fixed;border-radius:24px;z-index:4;animation:open .26s var(--ease);max-height:calc(100dvh - var(--top) - 86px);overflow:auto;overscroll-behavior:contain;background:rgba(255,255,252,.94);scrollbar-width:thin}
+@keyframes open{from{opacity:0;translate:0 7px;scale:.985}}
+#lightPanel,#morePanel{top:calc(var(--top) + 56px);padding:10px}
+#lightPanel{width:min(320px,100vw - 28px)}
+#times,#seasons{display:flex;gap:3px}
+#seasons button{flex:1;flex-direction:column;gap:5px;border-radius:16px;height:68px}
+#seasons svg{width:23px;height:23px}
+#seasons [aria-pressed=true]{background:var(--tint);color:var(--accent)}
+#times{border-top:1px solid #16495316;margin-top:10px;padding-top:10px}
+#times button{flex:1;height:42px;font-size:.875rem}
+#times button[aria-pressed=true]{background:#ffead0;color:#894325}
+#times #dusk[aria-pressed=true]{background:#f3dfef;color:#803e6a}
+#times #night[aria-pressed=true]{background:#374e72;color:#fff0cc}
+#morePanel{width:222px}
+#morePanel>button{width:100%;height:43px;justify-content:flex-start;padding:0 12px;gap:12px;border-radius:14px}
+#morePanel small{margin-left:auto;color:var(--muted);font:500 .8125rem system-ui}
+#morePanel .row{justify-content:space-around;padding-top:7px;border-top:1px solid #16495316;margin-top:5px}
+.row,.bar,.actions{display:flex;align-items:center}
+.bar{justify-content:space-between;gap:6px;margin:0 0 10px 6px}
+.bar strong,dialog h2{font-size:1.08rem;font-weight:600;letter-spacing:.04em;margin:0}
+.bar .actions{gap:4px}
+#atlas{left:50%;transform:translateX(-50%);bottom:calc(var(--base) + 66px);width:min(582px,100vw - 28px);padding:12px 16px 16px;max-height:calc(100dvh - var(--base) - var(--top) - 128px);transform-origin:bottom center}
+#atlas .actions button:not(.round){height:40px;font-size:.875rem;gap:5px;padding:0 10px}
+#atlas .actions svg{width:18px;height:18px}
+#tour{color:var(--active);background:#e0efea}
+#atlasBack{margin-left:-8px;font-weight:600;font-size:1.02rem;padding:0 10px 0 4px;height:40px}
+#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#tiles button{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;align-items:flex-end;justify-content:flex-start;color:#fff;padding:10px 12px;height:clamp(75px,13vh,111px);background:#436260;font-size:.9375rem;letter-spacing:.03em;text-shadow:0 1px 4px #0f1d2a77}
+#tiles img,#tiles button:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .5s var(--ease)}
+#tiles button:before{content:"";background:linear-gradient(transparent 26%,#0c1c29b5);z-index:-1}
+#tiles button[aria-current=true]:after{content:"";position:absolute;right:10px;top:10px;width:8px;height:8px;border:2px solid white;border-radius:50%;background:#207360;box-shadow:0 1px 4px #07181f55}
+#tiles:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#tiles:is(:has(>:nth-child(8):last-child),:has(>:nth-child(5):last-child)){grid-template-columns:repeat(6,minmax(0,1fr))}
+#tiles:is(:has(>:nth-child(8):last-child),:has(>:nth-child(5):last-child)) button{grid-column:span 2}
+#tiles:is(:has(>:nth-child(8):last-child),:has(>:nth-child(5):last-child)) button:nth-last-child(-n+2){grid-column:span 3}
+#north svg{width:31px;height:31px;stroke:none}
+#arrow{transform-origin:24px 24px}
+#restore,#endTour{display:none}
+.clean .ui,.touring .ui{pointer-events:none;opacity:0}
+.clean #restore{display:flex;opacity:.45}
+@keyframes settle{from{opacity:1}to{opacity:.42}}
+.touring #endTour:not(:hover):not(:focus-visible){animation:settle .7s 1.5s both}
+.touring #endTour{display:flex;right:var(--edge);height:42px;padding:0 16px}
+#msg{bottom:calc(var(--base) + 70px);left:50%;transform:translateX(-50%);background:#183c43e6;color:white;box-shadow:var(--shadow);padding:10px 16px;border-radius:28px;pointer-events:none;white-space:nowrap;font-size:.875rem;opacity:0}
+dialog{color:var(--ink);border:none;border-radius:25px;padding:20px;width:min(92vw,460px);background:#fffef9;max-height:92dvh}
+dialog::backdrop{background:#0d292f47;backdrop-filter:blur(5px)}
+dialog dl{display:grid;grid-template-columns:4.5em 1fr;gap:12px;line-height:1.65;margin:5px 8px 16px}
+dt{font-weight:600}dd{margin:0}
+dialog p,dialog small{display:block;font-size:.875rem;line-height:1.65;margin:12px 6px 0;color:var(--muted)}
+dialog p{padding-top:14px;border-top:1px solid #28585a31}
+#mapDialog{width:min(92vw,650px,92dvh - 100px)}
+.pinWrap{position:relative}
+#chart{height:auto;border-radius:16px;cursor:crosshair}
+#pin{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 3px #072b4599);line-height:0}
+#pin svg{width:26px;height:26px;fill:#ed574a;stroke:white;stroke-width:2}
+#alt{float:right}
+#ready{position:fixed;inset:0;background:#dfedeb;display:grid;place-content:center;z-index:10;letter-spacing:.12em;text-align:center;padding:30px}
+#touch{display:none}
+@media(hover:hover){
+ button:not([aria-pressed=true]):hover,button[aria-expanded=true]:not(#weather){background-color:#49798519}
+ #weather:hover,#restore:hover{background-color:var(--paper);opacity:1}
+ #tiles button:hover img{transform:scale(1.065)}
+ #tour:hover{background-color:#cce9df}
+}
+@media(pointer:coarse){
+ [data-air=yes] #touch{display:block;touch-action:none;inset:0;pointer-events:none}
+ #touch *{touch-action:none;-webkit-touch-callout:none}
+ #stick,#lift{position:absolute;bottom:var(--base);pointer-events:auto;color:#fff;background:#1a344541;border:1px solid #ffffff80;box-shadow:inset 0 1px 4px #28344615,0 3px 9px #142e4014;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+ #stick{left:max(var(--edge),env(safe-area-inset-left));width:94px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+ #stick svg{position:absolute;width:100%;height:100%;fill:none;stroke:#fffe;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+ #stick span{width:39%;aspect-ratio:1;border-radius:50%;background:#fffefaeb;box-shadow:0 2px 7px #10274339}
+ #stick.active span{background:#205452;border:2px solid white}
+ #lift{right:max(var(--edge),env(safe-area-inset-right));display:grid;border-radius:28px}
+ #lift button{width:46px;height:46px}
+ #lift button.down{background:var(--active)}
+ #lift svg{stroke-width:2.3;width:22px;height:22px;filter:drop-shadow(0 1px 2px #1e424344)}
+ #stick :is(span,svg),#lift svg{pointer-events:none}
+ body:has(.sheet:not([hidden])) #touch{display:none}
+ .clean #touch,.touring #touch,#morePanel small{display:none}
+}
+@media(max-width:630px),(max-height:520px){
+ :root{--edge:14px;--base:max(14px,env(safe-area-inset-bottom))}
+ #weather,#tools{height:44px}
+ #dock{padding:4px;gap:3px}
+ #dock button{height:43px;font-size:.875rem;letter-spacing:0;gap:5px}
+ #dock #location{padding:0 9px;min-width:119px}
+ #location .caret{margin-left:0}
+ #modes button{width:77px}
+ #atlas{padding:9px 10px 10px;border-radius:21px;bottom:calc(var(--base) + 60px)}
+ #atlas .bar{margin-bottom:6px}
+ #atlas .actions{gap:0}
+ #atlas .actions button:not(.round){padding:0 8px}
+ #tiles{gap:6px}
+ #tiles button{border-radius:12px;padding:7px 8px;font-size:.875rem;letter-spacing:0;height:clamp(78px,11vh,100px)}
+ #tiles button.long{white-space:normal;text-align:left;line-height:1.2}
+ #stick,#lift{bottom:calc(var(--base) + 72px)}
+ #stick{width:82px}
+ dialog{padding:13px}
+}
+@media(max-width:378px){
+ #dock #location{min-width:98px}
+ #location svg:first-child,#tour svg{display:none}
+ #modes button{width:70px}
+ #tiles button{padding:6px}
+ #atlasBack{padding-right:0}
+ #atlas .actions button:not(.round){padding:0 6px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ :root{--top:max(9px,env(safe-area-inset-top));--base:max(9px,env(safe-area-inset-bottom))}
+ #stick,#lift{bottom:var(--base)}
+ #atlas{max-height:calc(100dvh - var(--base) - var(--top) - 67px);width:min(520px,100vw - 32px)}
+ body:has(#atlas:not([hidden])) :is(#weather,#tools){visibility:hidden}
+ #tiles button{height:clamp(60px,18vh,90px)}
+ #mapDialog{width:min(92vw,92dvh - 77px);padding:10px}
+ #mapDialog .bar{margin-bottom:0}
+ #mapDialog small{font-size:.8125rem;margin:4px 0 0}
+}
+@media(max-height:540px) and (max-width:520px){
+ #stick,#lift{bottom:calc(var(--base) + 60px)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="校园漫游。拖动环顾，WASD 移动，F 切换鸟瞰与飞行。"></canvas>
+<canvas id="veil" aria-hidden="true" width="1" height="1"></canvas>
+<button id="weather" class="ui float" aria-controls="lightPanel" aria-expanded="false" title="切换季节和时间"></button>
+<div class="ui float" id="tools">
+ <button id="save" title="保存无界面图片 (P)" aria-label="拍照"></button>
+ <span class="line"></span><button id="more" title="更多操作" aria-label="更多操作" aria-controls="morePanel" aria-expanded="false"></button>
+</div>
+<div id="lightPanel" class="sheet" hidden>
+ <div id="seasons" role="group" aria-label="四季"></div>
+ <div id="times" role="group" aria-label="时间"></div>
+</div>
+<div class="sheet" id="morePanel" hidden>
+ <button id="openMap"></button>
+ <button id="eye"></button>
+ <button id="reset"></button>
+ <button id="hide"></button>
+ <button id="about"></button>
+ <div class="row">
+  <button id="minus" class="round" title="缩小 (−)" aria-label="缩小"></button>
+  <button id="plus" class="round" title="放大 (+)" aria-label="放大"></button>
+  <button id="spin" class="round" aria-pressed="false" title="环绕浏览 (O)" aria-label="环绕浏览"></button>
+  <button id="north" class="round" title="对齐校园轴线" aria-label="对齐校园轴线">
+   <svg viewBox="0 0 48 48"><g id="arrow"><path d="M24 5 32 27 24 24 16 27Z" fill="#eb754c"/><path d="M24 44 16 24 24 27 32 24Z" fill="#345c63"/></g></svg>
+  </button>
+ </div>
+</div>
+<span id="locator" class="ui" hidden aria-hidden="true"></span>
+<nav id="dock" class="float ui" aria-label="漫游">
+ <button id="location" title="选择地点和机位" aria-expanded="false" aria-controls="atlas"></button>
+ <div id="modes" role="group" aria-label="视角">
+  <button id="fly" aria-pressed="true"></button><button id="above" aria-pressed="false"></button>
+ </div>
+</nav>
+<section id="atlas" class="sheet" aria-label="选择地点和机位" hidden>
+ <div class="bar"><strong id="atlasLabel">地点</strong><button id="atlasBack" hidden></button>
+ <div class="actions"><button id="atlasMap"></button><button id="tour"></button><button class="round" id="atlasClose" aria-label="关闭地点"></button></div></div>
+ <div id="tiles"></div>
+</section>
+<div id="touch" class="ui">
+ <div id="stick" role="group" aria-label="拖动摇杆移动，松手停下">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m44 14 6-5 6 5m0 72-6 5-6-5M14 44l-5 6 5 6m72 0 5-6-5-6"/></svg>
+  <span></span>
+ </div>
+ <div id="lift">
+  <button data-move="KeyE" aria-label="按住上升"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button>
+  <button data-move="KeyQ" aria-label="按住下降"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+ </div>
+</div>
+<button id="restore" class="float" aria-label="显示界面" title="显示界面 (H)"></button>
+<button id="endTour" class="float">结束漫游</button>
+<div id="msg" role="status"></div>
+<dialog id="mapDialog" aria-label="校园地图">
+ <div class="bar"><h2>校园地图</h2><button id="mapClose" class="round" aria-label="关闭地图"></button></div>
+ <div class="pinWrap"><canvas width="960" height="960" id="chart" aria-label="点选飞行位置"></canvas><span id="pin"><svg viewBox="0 0 24 24"><path d="M12 2 21 21 12 17 3 21Z"/></svg></span></div>
+ <small><span id="alt"></span>上北 · 点选位置起飞</small>
+</dialog>
+<dialog id="info" aria-label="操作说明">
+ <div class="bar"><h2>操作说明</h2><button id="close" class="round" aria-label="关闭"></button></div>
+ <dl>
+ <dt>换个地方</dt><dd>点底部的地名，选一张缩略图。也可以打开地图，点一下想去的地方。</dd>
+ <dt>飞行</dt><dd>拖动环顾，双击回正。手机用左边摇杆移动，右边升降。电脑用 WASD 移动，E 升 Q 降，按住右键向前飞，Shift 加速。</dd>
+ <dt>鸟瞰</dt><dd>拖动平移，右键拖动旋转，双指或滚轮缩放。双击地点起飞。保持鸟瞰不动，切回飞行就能接着看。</dd>
+ <dt>快捷键</dt><dd>F 切换视角，M 打开地图，R 全景，1 至 9 选区域。O 环绕，H 隐藏界面，P 拍照。</dd>
+ </dl>
+ <p><strong>青分3D校园</strong> · astra 和 neon<br>建筑尺寸、植被和河岸按实景做了简化。</p>
+</dialog>
+<div id="ready"><span>正在加载青分3D校园</span></div>
+<!--app-->
+</body></html>

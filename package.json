@@ -1,0 +1,17 @@
+{
+  "name": "ffqf-3d-campus",
+  "private": true,
+  "description": "青分3D校园 · 在浏览器里逛复旦附中青浦分校，看看同一处风景的四季。",
+  "author": "astra 和 neon",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

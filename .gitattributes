@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.jpg binary
+index.html linguist-generated=true
+src/stills.json linguist-generated=true

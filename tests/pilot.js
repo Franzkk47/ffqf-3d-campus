@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict'
+import {flightInput,stickAxes} from '../src/pilot.js'
+
+const move=(keys,yaw=0,pitch=0,axes=[0,0])=>flightInput(new Set(keys),axes,{yaw,pitch})
+const close=(n,v)=>assert.ok(Math.abs(n-v)<1e-6,n+' != '+v)
+close(Math.hypot(...stickAxes(1,-1,35)),0)
+close(Math.hypot(...stickAxes(50,90,35)),1)
+const slow=stickAxes(0,-16,35)
+assert.ok(slow[1]>0&&slow[1]<.5)
+close(move(['KeyW'],0,-1)[1],0)
+close(move(['KeyW'],Math.PI/2)[0],4.5)
+close(move(['KeyE'])[1],move(['Space'])[1])
+close(move(['KeyQ'])[1],-4.5)
+close(Math.hypot(...move(['KeyW','KeyD','KeyE'])),4.5)
+close(Math.hypot(...move(['ShiftLeft','KeyS'])),12)
+close(Math.hypot(...move(['MouseFly'],1,.4)),4.5)
+close(move(['MouseFly'],1,.4)[1],4.5*Math.sin(.4))
+close(move([],Math.PI/2,1,stickAxes(0,-60,35))[0],4.5)
+close(Math.hypot(...move([])),0)
+console.log('飞行输入与摇杆检查通过')
