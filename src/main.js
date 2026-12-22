@@ -368,14 +368,14 @@ function run(){
   }
   function showPlaces(area=null){
     const root=area===null
-    const labels=root?places.map((v,i)=>i?v[1]:'花径'):[area?'区域鸟瞰':'校园全景',...points[area].map(v=>v[0])]
+    const labels=root?places.map(v=>v[1]):[area?'区域鸟瞰':'校园全景',...points[area].map(v=>v[0])]
     $('#atlasLabel').hidden=!root
     $('#atlasBack').hidden=root
-    if(!root)$('#atlasBack').innerHTML=icon('back')+(area?places[area][1]:'花径')
+    if(!root)$('#atlasBack').innerHTML=icon('back')+places[area][1]
     tiles.replaceChildren()
     labels.forEach((label,i)=>{
       const b=document.createElement('button'),img=new Image()
-      const cover=[1,2,1,2,1,0,1,1,2]
+      const cover=[0,2,1,2,1,0,1,1,2]
       img.src=root?stills[i][cover[i]]:stills[area][i]
       img.alt=''
       b.append(img,label)
@@ -648,7 +648,7 @@ function run(){
     el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{held.delete(el.dataset.move);el.classList.remove("down")}
   }
   addEventListener('resize',resize)
-  updateLight();resize(false);station(true);world.resize(w,h,dpr);breeze()
+  updateLight();resize(false);station(false);world.resize(w,h,dpr)
   $('#ready').remove()
 }
 try{run()}catch(e){

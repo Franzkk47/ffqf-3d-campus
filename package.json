@@ -1,7 +1,9 @@
 {
   "name": "ffqf-3d-campus",
   "private": true,
-  "description": "青分3D校园 · 记忆里的复旦附中青浦分校",
+  "description": "青分3D校园 · 用 Three.js 搭的复旦附中青浦分校",
+  "homepage": "https://seasons-on-campus-7n4q.franz-kk.chatgpt.site",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

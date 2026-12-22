@@ -8,5 +8,6 @@ const {outputFiles:[bundle]}=await require('esbuild').build({
   legalComments:'inline',nodePaths:[path.resolve(three,'../..')],charset:'utf8'
 })
 const tpl = await readFile('src/view.html','utf-8')
+const projectLicense = await readFile('LICENSE','utf-8')
 const license = await readFile(path.join(three,'../LICENSE'),'utf-8')
-await writeFile('index.html',tpl.replace('<!--app-->',()=>'<script>/* Three.js\n'+license+'*/\n'+bundle.text.replace(/<\/script/gi,'<\\/script')+'</script>'))
+await writeFile('index.html',tpl.replace('<!--app-->',()=>'<script>/* FFQF 3D Campus\n'+projectLicense+'*/\n/* Three.js\n'+license+'*/\n'+bundle.text.replace(/<\/script/gi,'<\\/script')+'</script>'))
